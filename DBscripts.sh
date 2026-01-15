@@ -11,8 +11,24 @@ DB_PASS="${DB_PASS:-userpass123!}"
 # Update package list
 apt-get update
 
-# Install MySQL server non-interactively
-DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-server
+# Install Nginx and MySQL server non-interactively
+DEBIAN_FRONTEND=noninteractive apt-get install -y mysql-server nginx
+
+# Enable and start nginx
+if systemctl list-unit-files | grep -q '^nginx\.service'; then
+	systemctl enable --now nginx.service
+else
+	systemctl enable --now nginx || true
+fi
+
+# Create a basic index page (idempotent)
+mkdir -p /var/www/html
+cat > /var/www/html/index.html <<'HTML'
+<!doctype html>
+<html><head><meta charset="utf-8"><title>nginx</title></head>
+<body><h1>Nginx is running</h1></body></html>
+HTML
+chown -R www-data:www-data /var/www/html || true
 
 # Start and enable MySQL service (try common service names)
 if systemctl list-unit-files | grep -q '^mysql\.service'; then
